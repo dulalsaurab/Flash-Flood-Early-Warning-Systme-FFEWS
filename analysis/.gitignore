@@ -17,6 +17,7 @@ data/raw/*
 
 # Large intermediate rasters (regenerable by script 05) and scratch encodings.
 outputs/*.tif
+data/processed/*.tif
 outputs/*.b64
 
 # Derived results (small CSVs and the figures used in the paper) ARE tracked,

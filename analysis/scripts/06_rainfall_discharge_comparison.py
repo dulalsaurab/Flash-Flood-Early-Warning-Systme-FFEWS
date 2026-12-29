@@ -1,13 +1,13 @@
 """
-Cross-validation experiment: does basin-averaged GPM IMERG rainfall behave
+Descriptive comparison: does study-area-averaged GPM IMERG rainfall behave
 consistently with the GloFAS discharge series over their overlapping period?
 This uses two independently-sourced open datasets (NASA satellite rainfall,
 ECMWF/Copernicus discharge reanalysis) that were downloaded for this study
 but, until now, never checked against each other -- a cheap, real comparison
-that strengthens confidence in both.
+that describes their shared seasonal behavior, without independently validating either dataset.
 
 Method: for each IMERG monthly file, average precipitation (mm/hr) over the
-basin bounding box, convert to a monthly total (mm) using hours-in-month, and
+study-area bounding box, convert to a monthly total (mm) using hours-in-month, and
 correlate the resulting monthly rainfall series against monthly-mean
 discharge from the (GloFAS-derived) daily discharge series, both over their
 period of overlap. Reports Pearson and Spearman correlation at lag 0, 1, and
@@ -47,8 +47,8 @@ DISCHARGE_PATH = DATA_PROCESSED / "discharge_daily.csv"
 FNAME_RE = re.compile(r"3IMERG\.(\d{8})-")
 
 
-def basin_mean_monthly_rainfall_mm(path: Path) -> float:
-    """Basin-mean precipitation rate (mm/hr) -> monthly total (mm)."""
+def study_area_mean_monthly_rainfall_mm(path: Path) -> float:
+    """Study-area mean precipitation rate (mm/hr) -> monthly total (mm)."""
     with h5py.File(path, "r") as f:
         lat = f["Grid/lat"][:]
         lon = f["Grid/lon"][:]
@@ -77,7 +77,7 @@ def main():
             continue
         date_str = m.group(1)
         year, month = int(date_str[:4]), int(date_str[4:6])
-        rate = basin_mean_monthly_rainfall_mm(path)
+        rate = study_area_mean_monthly_rainfall_mm(path)
         hours_in_month = calendar.monthrange(year, month)[1] * 24
         monthly_total_mm = rate * hours_in_month
         records.append({"year": year, "month": month, "rainfall_mm": monthly_total_mm})
@@ -129,14 +129,14 @@ def main():
 
     fig, axes = plt.subplots(2, 1, figsize=(10, 7), sharex=True)
     t = pd.to_datetime(merged["year"].astype(str) + "-" + merged["month"].astype(str) + "-01")
-    axes[0].bar(t, merged["rainfall_mm"], width=20, color="tab:blue", label="Basin-mean rainfall (IMERG)")
+    axes[0].bar(t, merged["rainfall_mm"], width=20, color="tab:blue", label="Study-area mean rainfall (IMERG)")
     axes[0].set_ylabel("Rainfall (mm/month)")
     axes[0].legend(loc="upper right")
     axes[1].plot(t, merged["discharge_mean_m3s"], color="tab:orange", label="Monthly-mean discharge (GloFAS)")
     axes[1].set_ylabel("Discharge (m$^3$/s)")
     axes[1].set_xlabel("Date")
     axes[1].legend(loc="upper right")
-    fig.suptitle("Basin-mean rainfall vs. monthly-mean discharge, Koshi Basin")
+    fig.suptitle("Study-area mean rainfall vs. monthly-mean discharge, Koshi Basin")
     fig.tight_layout()
     plot_path = OUTPUTS / "rainfall_discharge_comparison_plot.png"
     fig.savefig(plot_path, dpi=150)

@@ -4,7 +4,7 @@ Modernized, open-data-only re-run of the original 2014 FFEWS thesis project's
 three analysis components (satellite rainfall, flood frequency analysis,
 flood-map generation), for the Koshi Basin, Nepal, using free/open data and
 open-source tools instead of the original's licensed ArcGIS/ArcObjects/HEC-RAS
-desktop stack. This feeds the "modernized" results reported in `../paper/draft.md`.
+desktop stack. This feeds the "modernized" results reported in `../paper/main.tex`.
 
 ## Setup
 
@@ -30,9 +30,9 @@ You need three free accounts (none require payment):
 3. **Discharge** (pick ONE, in order of preference):
    - `python scripts/03b_import_gauge_csv.py` -- **preferred**. Use this if a real observed gauge record was obtained from GRDC, ICIMOD RDS, or DHM. You must manually save the raw export to `data/raw/` and adjust the column-name constants at the top of the script to match its actual format first (GRDC and ICIMOD/DHM exports use different layouts).
    - `python scripts/03_download_discharge_glofas.py` then `python scripts/03c_extract_glofas_point.py` -- **fallback**. Uses GloFAS reanalysis discharge (model output, not an observed record) if no real gauge data could be found. This distinction must be stated plainly in the paper if used.
-4. `python scripts/04_flood_frequency_analysis.py` -- Gumbel's method + Log-Pearson Type III on the annual-maximum series, with goodness-of-fit stats (KS test + RMSE) the original thesis never computed.
+4. `python scripts/04_flood_frequency_analysis.py` -- Gumbel's method, Log-Pearson Type III and GEV (maximum likelihood, L-moment start) on the annual-maximum series, with goodness-of-fit stats (KS test + RMSE) the original thesis never computed.
 5. `python scripts/05_hand_flood_map.py` -- HAND-based inundation mapping (replaces ArcGIS/HEC-RAS) using `pysheds`, driven by the FFA return-period discharge estimates and an empirical hydraulic-geometry depth relation (since we have no surveyed cross-section).
-6. `python scripts/06_rainfall_discharge_comparison.py` -- cross-checks basin-mean IMERG rainfall against monthly-mean GloFAS discharge over their period of overlap (paper Section 5.2).
+6. `python scripts/06_rainfall_discharge_comparison.py` -- compares study-area mean IMERG rainfall (averaged over the study bounding box) against monthly-mean GloFAS discharge over their period of overlap (paper Section 5.2). To redraw the figure from the saved monthly table without downloading raw IMERG files, use `python scripts/06b_plot_saved_rainfall_discharge.py`; it updates both `analysis/outputs/` and `paper/figures/`.
 7. `python scripts/07_download_fabdem.py`, then re-run `python scripts/05_hand_flood_map.py --dem fabdem`, then `python scripts/08_fabdem_comparison_plot.py` -- DEM sensitivity test, raw Copernicus vs. FABDEM (paper Section 5.4).
 8. `python scripts/09_fetch_bipad_stage.py` then `python scripts/10_bipad_glofas_event_check.py` -- retrieves observed gauge stage from Nepal's BIPAD portal (no credentials needed) and checks it against the GloFAS series for event timing (paper Section 5.1).
 
@@ -63,17 +63,8 @@ the paper:
 
 - **Discharge is GloFAS reanalysis, not an observed gauge record.** Neither
   station 681 (Sunkoshi at Hampachuwar) nor 695 (Saptakoshi at Chatara) has a
-  freely downloadable digital daily series; both require a formal request
-  through DHM's "Request Data" portal. Checked against a published gauge figure
-  for the Koshi at Chatara, the GloFAS-derived series runs about 76% high in the
-  one directly comparable year (2008). Return-period values should be read as
-  illustrating what this workflow produces, not as validated design floods. Use
-  `03b_import_gauge_csv.py` to substitute a real record once obtained.
-- **Hydraulic-geometry coefficients** (`config.HYDRAULIC_GEOMETRY`) are generic
-  literature defaults, not fitted to the Koshi or any Himalayan river, and are
-  applied as a single basin-wide depth rather than varying with local
-  contributing area. This is the largest methodological simplification relative
-  to a surveyed cross-section and a distributed hydraulic solve.
+  freely downloadable digital daily series; both require a formal request through DHM. Published figures provide contextual checks but are not matched observations suitable for a quantitative error estimate. Treat the estimates as illustrative, not validated design floods.
+- **Hydraulic-geometry coefficients** (`config.HYDRAULIC_GEOMETRY`) are illustrative placeholders, not fitted to the Koshi. A single outlet-derived depth is applied across the study-area stream network; it is not a calibrated hydraulic model.
 - **The stream-delineation threshold** (1,000 contributing cells) is an
   untuned default, not calibrated against an independent channel-extent
   reference for this basin.
@@ -81,3 +72,7 @@ the paper:
   sub-daily rainfall-runoff forecasting.
 - **BIPAD data is stage (m), not discharge.** Without a stage-discharge rating
   curve it supports event-timing checks only, not magnitude validation.
+
+The inundation-area comparison uses a nominal 30 m by 30 m cell area; the source raster transform and geographic cell area require verification before interpreting absolute areas. The monthly rainfall comparison covers the study rectangle, not the entire upstream basin.
+
+The manuscript compiles figures from `paper/figures/`. After regenerating results, copy the relevant updated figures from `analysis/outputs/` into `paper/figures/` and reconcile the manuscript text and tables before compiling.

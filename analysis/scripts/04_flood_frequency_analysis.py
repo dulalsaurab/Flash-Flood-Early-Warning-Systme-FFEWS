@@ -32,6 +32,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy import stats
+from scipy.special import gamma as gamma_fn
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from config import DATA_PROCESSED, OUTPUTS, RETURN_PERIODS_YEARS  # noqa: E402
@@ -85,24 +86,54 @@ def log_pearson3_return_period_discharge(am: pd.Series, return_periods):
     return results, cs
 
 
-def gev_return_period_discharge(am: pd.Series, return_periods):
-    """Generalized Extreme Value distribution, fit by maximum likelihood.
-    Return-period discharge is the (1 - 1/T) quantile of the fitted
-    distribution. scipy's genextreme uses a shape convention that is the
-    negative of the usual hydrological xi (so a positive scipy `c` means a
-    bounded-upper-tail / Weibull-type GEV, negative `c` means a heavy-tailed
-    Frechet-type GEV) -- we report the fitted shape as-is and let the reader
-    map convention if needed.
+def gev_lmoment_params(x: np.ndarray):
+    """GEV parameters by L-moments (Hosking, Wallis & Wood 1985), returned in
+    scipy's genextreme convention (c, loc, scale). L-moments are the standard
+    GEV estimator in hydrology and need no numerical optimizer.
     """
-    shape, loc, scale = stats.genextreme.fit(am.values)
+    x = np.sort(x)
+    n = len(x)
+    j = np.arange(1, n + 1)
+    b0 = x.mean()
+    b1 = np.sum((j - 1) / (n - 1) * x) / n
+    b2 = np.sum((j - 1) * (j - 2) / ((n - 1) * (n - 2)) * x) / n
+    l1, l2, l3 = b0, 2 * b1 - b0, 6 * b2 - 6 * b1 + b0
+    t3 = l3 / l2
+    cc = 2 / (3 + t3) - np.log(2) / np.log(3)
+    k = 7.8590 * cc + 2.9554 * cc ** 2  # Hosking's k == scipy's c
+    g = gamma_fn(1 + k)
+    scale = l2 * k / ((1 - 2 ** (-k)) * g)
+    loc = l1 - scale * (1 - g) / k
+    return k, loc, scale
+
+
+def fit_gev(x: np.ndarray):
+    """GEV fit by maximum likelihood, started from the L-moment estimates.
+    scipy's default starting point (shape 0.5 on the raw discharge scale)
+    stalls on this series at a degenerate shape of about -6.6 whose
+    100-year quantile is ~10^12 m3/s; the L-moment start converges normally.
+    """
+    c0, loc0, scale0 = gev_lmoment_params(x)
+    return stats.genextreme.fit(x, c0, loc=loc0, scale=scale0)
+
+
+def gev_return_period_discharge(am: pd.Series, return_periods):
+    """Generalized Extreme Value distribution, fit by maximum likelihood
+    (see fit_gev). Return-period discharge is the (1 - 1/T) quantile of the
+    fitted distribution. scipy's genextreme uses a shape convention that is
+    the negative of the usual hydrological xi (so a positive scipy `c` means a
+    bounded-upper-tail / Weibull-type GEV, negative `c` means a heavy-tailed
+    Frechet-type GEV); c = 0 is the Gumbel distribution.
+    """
+    shape, loc, scale = fit_gev(am.values)
     results = {}
     for T in return_periods:
         p_exceed = 1.0 / T
         results[T] = stats.genextreme.ppf(1 - p_exceed, shape, loc=loc, scale=scale)
-    return results, shape
+    return results, (shape, loc, scale)
 
 
-def goodness_of_fit(am: pd.Series, gumbel_results: dict, lp3_results: dict, gev_results: dict, gev_shape: float):
+def goodness_of_fit(am: pd.Series, gumbel_results: dict, lp3_results: dict, gev_results: dict, gev_params: tuple):
     """KS test of the annual-maxima sample against the fitted Gumbel and
     Log-Pearson III distributions, plus RMSE of fitted vs. empirical
     (Weibull plotting-position) discharge at matching exceedance
@@ -120,8 +151,7 @@ def goodness_of_fit(am: pd.Series, gumbel_results: dict, lp3_results: dict, gev_
         logq, "pearson3", args=(skew, logq.mean(), logq.std(ddof=1))
     )
 
-    gev_shape_fit, gev_loc, gev_scale = stats.genextreme.fit(am.values)
-    ks_gev = stats.kstest(am.values, "genextreme", args=(gev_shape_fit, gev_loc, gev_scale))
+    ks_gev = stats.kstest(am.values, "genextreme", args=gev_params)
 
     # Empirical plotting position (Weibull) for RMSE check.
     n = len(am)
@@ -166,7 +196,7 @@ def main():
 
     gumbel_results = gumbel_return_period_discharge(am, RETURN_PERIODS_YEARS)
     lp3_results, skew = log_pearson3_return_period_discharge(am, RETURN_PERIODS_YEARS)
-    gev_results, gev_shape = gev_return_period_discharge(am, RETURN_PERIODS_YEARS)
+    gev_results, gev_params = gev_return_period_discharge(am, RETURN_PERIODS_YEARS)
 
     table = pd.DataFrame(
         {
@@ -181,9 +211,10 @@ def main():
     print(f"Return-period discharge table -> {table_path}")
     print(table.to_string(index=False))
     print(f"\nLog-Pearson III skew coefficient: {skew:.4f}")
-    print(f"GEV shape parameter (scipy convention): {gev_shape:.4f}")
+    print(f"GEV parameters (scipy convention, c/loc/scale): {gev_params[0]:.4f} / {gev_params[1]:.1f} / {gev_params[2]:.1f}")
+    print(f"GEV L-moment start (c/loc/scale): {'/'.join(f'{p:.4f}' for p in gev_lmoment_params(am.values))}")
 
-    gof = goodness_of_fit(am, gumbel_results, lp3_results, gev_results, gev_shape)
+    gof = goodness_of_fit(am, gumbel_results, lp3_results, gev_results, gev_params)
     gof_path = OUTPUTS / "ffa_goodness_of_fit.csv"
     gof.to_csv(gof_path, index=False)
     print(f"\nGoodness-of-fit -> {gof_path}")
