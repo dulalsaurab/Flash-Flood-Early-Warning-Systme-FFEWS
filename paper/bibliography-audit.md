@@ -29,3 +29,10 @@ This audit covers the entries cited in `main.tex`; unused bibliography entries a
 | `wmo2020sasiaffgs` | [WMO](https://wmo.int/media/news/south-asia-flash-flood-guidance-system-launched): launch date, Nepal's participation and IMD's regional-centre role verified. |
 
 The manuscript no longer cites the ambiguous composite `ocha2008koshi` entry; the Griffith information sheet supports the remaining breach description. Entries in `references.bib` that are not cited are retained as research material, including several with existing TODO notes, but they are not included by the current bibliography style.
+
+Additional sources added during map-area and validation review:
+
+- `dhakal2014ffews`: the cover and approval page of the locally held [2014 FFEWS report](../Docs/Thesis%20on%20Flash%20Flood%20Early%20Warning%20System.pdf) identify Pramithas Dhakal, Suraj Pandey, Suraj Subedi and Saurab Dulal as authors.
+- `unosat2024koshi`: [UNOSAT product 3983](https://unosat.org/products/3983) identifies the observation date and preliminary, non-field-validated status. It is an event-specific satellite product, not a direct validation of the hypothetical return-period maps.
+
+- `jrcgsw2024`: [European Commission JRC Global Surface Water download documentation](https://global-surface-water.appspot.com/download) describes the monthly-history product, including June 2024. This Landsat monthly classification is used only as a proxy, not as UNOSAT’s 11 June Sentinel-1 reference.

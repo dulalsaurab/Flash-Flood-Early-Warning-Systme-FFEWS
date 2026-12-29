@@ -1,0 +1,43 @@
+{
+  "satellite_overpass_utc": "2024-09-27T00:11:00+00:00",
+  "unosat_product": "https://unosat.org/products/3983",
+  "reference_mask_status": "Not found in product 3983 public shapefile or geodatabase; its exact classification method and ancillary mask have not been obtained. Matching-date Sentinel-1 scene is available but a derived mask is not guaranteed to reproduce UNOSAT.",
+  "scenes": {
+    "june": {
+      "stac_item_id": "S1A_IW_GRDH_1SDV_20240611T001200_20240611T001225_054268_0699E0_rtc",
+      "datetime": "2024-06-11T00:12:13.140946Z",
+      "relative_orbit": 121,
+      "source": "Microsoft Planetary Computer Sentinel-1 RTC",
+      "polarization": "VV",
+      "crop_sha256": "bb664479202719b457a0971401e50fc0c705add6d8ca4bab4f83545a6f3eb066",
+      "local_crop": "analysis/data/raw/sentinel1_rtc/june_2024_vv_crop.tif"
+    },
+    "sept": {
+      "stac_item_id": "S1A_IW_GRDH_1SDV_20240927T001159_20240927T001224_055843_06D317_rtc",
+      "datetime": "2024-09-27T00:12:12.435989Z",
+      "relative_orbit": 121,
+      "source": "Microsoft Planetary Computer Sentinel-1 RTC",
+      "polarization": "VV",
+      "crop_sha256": "2c8892f770c4a34e91b27946ea78678f02f73511619990e80f710d2b5ddeaeee",
+      "local_crop": "analysis/data/raw/sentinel1_rtc/sept_2024_vv_crop.tif"
+    }
+  },
+  "bipad_station": 58,
+  "dhm_station": 695,
+  "stage_source": "https://bipadportal.gov.np/api/v1/river/",
+  "stage_records": [
+    {
+      "time": "2024-09-27T06:00:00+05:45",
+      "water_level_m": 2.76799964905,
+      "difference_minutes": 4.0,
+      "data_source": "hydrology.gov.np"
+    },
+    {
+      "time": "2024-09-27T05:40:00+05:45",
+      "water_level_m": 2.78099918365,
+      "difference_minutes": -16.0,
+      "data_source": "hydrology.gov.np"
+    }
+  ],
+  "stage_limitations": "No verified 2024 stage-discharge rating curve; stage is not discharge. Archive pagination is unstable; these are nearby returned readings, not a proof of complete historical coverage."
+}

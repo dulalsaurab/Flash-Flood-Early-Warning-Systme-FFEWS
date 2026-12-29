@@ -1,0 +1,9 @@
+# Environment used for the exploratory UNOSAT check; NumPy >=2.4 removes
+# np.in1d, which pysheds 0.5 currently calls.
+numpy==2.3.5
+scipy==1.18.1
+pandas==3.1.2
+rasterio==1.5.2
+pysheds==0.5
+geopandas==1.2.1
+pyproj==3.8.0

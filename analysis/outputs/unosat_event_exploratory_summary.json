@@ -1,0 +1,75 @@
+{
+  "source": "AWS Copernicus GLO-30 2021 release; UNOSAT 3983",
+  "satellite_time_utc": "2024-09-27T00:11:00Z",
+  "glofas_daily_date": "2024-09-27",
+  "glofas_daily_m3s": 5143.3984,
+  "uniform_depth_m": 3.8948999330418186,
+  "stream_threshold_cells": 1000,
+  "dem_transform": [
+    0.0002777777777777778,
+    0.0,
+    87.0,
+    0.0,
+    -0.0002777777777777778,
+    27.0
+  ],
+  "shape": [
+    1080,
+    1440
+  ],
+  "comparison_domain_km2": 1158.2637443948677,
+  "observed_new_water_km2": 6.085968397152901,
+  "modeled_water_km2": 243.84632792417577,
+  "intersection_km2": 5.019008655333564,
+  "modeled_only_km2": 238.82731926884222,
+  "observed_only_km2": 1.066959741819337,
+  "neither_km2": 913.3504567288726,
+  "limitations": "Exploratory only: UNOSAT maps new/increased water; model includes channel/permanent water. 00:11 UTC snapshot vs daily model mean; uniform uncalibrated depth; AWS DEM release and crop may differ from original. No field validation or fair permanent-water mask.",
+  "regenerated_T100": {
+    "q_m3s": 16008.809112046987,
+    "depth_m": 5.475565299589888,
+    "inundated_cells": 337272,
+    "ellipsoidal_area_km2": 286.7798523158548,
+    "nominal_area_30m_km2": 303.5448,
+    "note": "New AWS DEM and crop; not verified identical to original paper raster."
+  },
+  "previous_day_baseline_sensitivity": {
+    "baseline_daily_m3s": 2497.8203,
+    "baseline_depth_m": 3.1360979022745763,
+    "modeled_additional_water_km2": 24.650822658004937,
+    "intersection_km2": 0.5986644898276777,
+    "modeled_only_km2": 24.05215816817726,
+    "observed_only_km2": 5.487303907325224,
+    "note": "Sensitivity only, NOT satellite reference baseline: UNOSAT compares against a different historical water reference. Daily means do not match satellite overpass."
+  },
+  "intersection_over_union_descriptive": 0.020493002658877074,
+  "jrc_june_proxy_sensitivity": {
+    "reference": "JRC Global Surface Water June 2024 monthly Landsat classification, not the UNOSAT 11 June Sentinel-1 reference",
+    "comparison_footprint_km2": 1158.2637443948677,
+    "known_dry_km2": 590.8835717774868,
+    "known_water_excluded_km2": 1.0076414030950962,
+    "unobserved_excluded_km2": 566.3725312142856,
+    "reference_day_glofas_m3s": 1491.1875,
+    "scenarios": {
+      "2024-09-26": {
+        "daily_q_m3s": 2497.8203,
+        "observed_new_km2": 0.1921033546150178,
+        "modeled_incremental_km2": 5.242580594132438,
+        "intersection_km2": 0.010199098964452744,
+        "model_only_km2": 5.232381495167985,
+        "unosat_only_km2": 0.18190425565056506,
+        "descriptive_iou": 0.0018801967830845247
+      },
+      "2024-09-27": {
+        "daily_q_m3s": 5143.3984,
+        "observed_new_km2": 0.1921033546150178,
+        "modeled_incremental_km2": 13.593099764891535,
+        "intersection_km2": 0.019545317220196128,
+        "model_only_km2": 13.573554447671341,
+        "unosat_only_km2": 0.17255803739482165,
+        "descriptive_iou": 0.0014198607506391606
+      }
+    },
+    "limitations": "Not fully aligned: Landsat monthly classification differs from Sentinel-1 on 11 June, no-observation pixels excluded, daily mean discharge differs from overpass-time conditions, no temporal calibration, UNOSAT product not field validated."
+  }
+}
