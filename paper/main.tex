@@ -10,16 +10,17 @@
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{booktabs}
+\usepackage{setspace}
+\usepackage{lineno}
+\onehalfspacing
+\linenumbers
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
 \usepackage{natbib}
 \setcitestyle{authoryear,open={(},close={)}}
 
 \title{FLOW: An Open-Data Flood Analysis Workflow for Nepal's Koshi Basin}
 
-\author{
-  Saurab Dulal \and Sanjeeb Prasad Panday
-}
-
+\author{}
 \date{}
 
 \begin{document}
@@ -45,7 +46,7 @@ The Koshi Basin has experienced destructive floods and remains an important sett
 
 \subsection{Existing systems and the gap FLOW occupies}
 
-The US relies on weather radar feeding NWS's Flash Flood Monitoring and Prediction system; the Central America Flash Flood Guidance System (CAFFG, post-Hurricane Mitch) centralizes real-time rainfall ingestion, soil-moisture/threshold-runoff modeling, and dissemination across seven countries \citep{georgakakos2022ffgs}. At the community scale, Nepal's Karnali early-warning system combines community participation, river-gauge monitoring and downstream communication, while working with DHM; \citet{smith2017communitybased} also describe a forecasting approach intended to extend warning lead times. Between expensive centralized infrastructure and manual observation lies a gap: a low-cost, desktop-deployable tool that a single technical team (a DHM office, an NGO, a university department) could run for one basin at a time, combining statistical flood prediction with GIS-based spatial visualization. FLOW explores this analysis gap without implementing operational warning. \emph{(We call this paper's contribution FLOW because this paper implements and evaluates the open-data prediction module, flood frequency analysis and GIS-based mapping, not the full early-warning system with its SMS dissemination and visualization interface, which remains part of FFEWS's original design and is not re-implemented here; see Section~3.)}
+The US National Weather Service uses radar-based flash-flood monitoring, while the Central America Flash Flood Guidance System integrates rainfall, runoff modeling and dissemination \citep{georgakakos2022ffgs}. In Nepal's Karnali Basin, community gauge monitoring and downstream communication complement forecasting \citep{smith2017communitybased}. FLOW explores a different niche: an offline, basin-scale analysis using openly available data. It implements neither the SMS dissemination nor visualization interface proposed in the earlier project design.
 
 \textbf{Contribution.} We present an open-data implementation of flood-frequency analysis and illustrative HAND mapping, compare three fitted distributions, examine monthly rainfall and discharge from global products, and place selected results alongside published Koshi discharge figures and BIPAD gauge stages. We state the assumptions needed to transfer this analysis to other basins and distinguish the offline workflow from an operational warning system.
 
@@ -63,22 +64,22 @@ The US relies on weather radar feeding NWS's Flash Flood Monitoring and Predicti
 
 \section{System and Methods}
 
-The original FFEWS concept (2014) was designed around three modules: a \textbf{prediction module} (satellite rainfall estimation + flood frequency analysis), a \textbf{warning/communication module} (SMS-based dissemination), and a \textbf{visualization module} (interactive time-series and map-based views), backed by a historical hydro-meteorological database and a real-time monitoring feed from DHM's public data pages. This paper implements an open-data analysis workflow inspired by the prediction module, which we call \textbf{FLOW}: the analysis and results reported in Sections~4--5 concern flood frequency and inundation mapping specifically; the warning/communication and visualization modules are part of FFEWS's original design and are not re-tested or re-implemented here.
+An earlier project concept was designed around three modules: a \textbf{prediction module} (satellite rainfall estimation + flood frequency analysis), a \textbf{warning/communication module} (SMS-based dissemination), and a \textbf{visualization module} (interactive time-series and map-based views), backed by a historical hydro-meteorological database and a real-time monitoring feed from DHM's public data pages. This paper implements an open-data analysis workflow inspired by the prediction module, which we call \textbf{FLOW}: the analysis and results reported in Sections~4--5 concern flood frequency and inundation mapping specifically; the warning/communication and visualization modules are part of earlier project's original design and are not re-tested or re-implemented here.
 
 \subsection{Satellite Rainfall Data}
-The original FFEWS concept proposed satellite-based rainfall estimation and threshold-triggered warnings. FLOW does not implement that estimation or warning procedure; it directly uses the GPM IMERG monthly precipitation product for a descriptive comparison with discharge (Sections~4--5).
+The earlier project concept proposed satellite-based rainfall estimation and threshold-triggered warnings. FLOW does not implement that estimation or warning procedure; it directly uses the GPM IMERG monthly precipitation product for a descriptive comparison with discharge (Sections~4--5).
 
 \subsection{Flood Frequency Analysis}
-FFA predicts design-flood discharge at a range of return periods from a series of annual maximum flows. FLOW implements the two methods used in the original FFEWS design, among several surveyed but not implemented for ungauged basins (Snyder's, B.D.\ Richard's, Modified Dicken's), plus a three-parameter check:
+FFA predicts design-flood discharge at a range of return periods from a series of annual maximum flows. FLOW implements the two methods used in the earlier project design, among several surveyed but not implemented for ungauged basins (Snyder's, B.D.\ Richard's, Modified Dicken's), plus a three-parameter check:
 \begin{itemize}
 \item \textbf{Gumbel's method}: treats the annual maximum daily flow as an extreme-value variate; return-period discharge is computed as $x_T=\bar{x}+K\sigma_X$ with the frequency factor $K=(Y_T-0.5772)/1.2825$ derived from the reduced variate $Y_T=-\ln(\ln(T/(T-1)))$. This is the large-sample form of $K$, as in the original design; the small-sample correction for $n=47$ would raise the T=100-year estimate by about 5.5\%.
 \item \textbf{Log-Pearson Type III}: log-transforms the discharge series ($z=\log x$), computes the skew coefficient $C_s$ of the log-series, and derives return-period discharge as $z_T=\bar{z}+K_z\sigma_z$, with $x_T=\mathrm{antilog}(z_T)$, using the Wilson--Hilferty approximation for $K_z$.
-\item \textbf{Generalized Extreme Value (GEV)}: fit by maximum likelihood, started from L-moment estimates. Because Gumbel is the GEV with zero shape parameter, the fitted shape tests whether the data call for a heavier or lighter upper tail than Gumbel assumes.
+\item \textbf{Generalized Extreme Value (GEV)}: fit by maximum likelihood, started from L-moment estimates. Because Gumbel is the GEV with zero shape parameter, the fitted shape provides a point estimate of tail behavior relative to Gumbel; no formal shape test is reported.
 \end{itemize}
 All three are applied at return periods of 1.01, 2, 5, 10, 25, 50, 100, and 200 years.
 
 \subsection{Flood Map Generation}
-The original FFEWS design mapped inundation in four stages: (I) deriving a river centerline, bank lines, and cross-sections from a DEM, with channel roughness assigned per reach; (II) a steady-flow HEC-RAS hydraulic solve for a given discharge boundary condition; (III) converting the resulting water surface into an inundation extent over the DEM; and (IV) overlaying aerial/satellite imagery for interpretation of affected areas. FLOW replaces stages I--II, which need surveyed cross-sections and licensed software, with a HAND-based approximation: a flood depth is estimated from return-period discharge and every cell whose height above its nearest drainage falls below that depth is mapped as inundated (Section~4.2).
+The earlier project design proposed DEM-derived channel geometry and a HEC-RAS hydraulic solve, followed by inundation mapping. FLOW instead uses HAND: an empirical discharge-depth relation supplies a uniform threshold, and cells below that height above their nearest drainage are classified as inundated (Section~4.2).
 
 \section{Data}
 
@@ -99,10 +100,99 @@ The results reported here (Section~5) therefore use free, globally-available ope
 \section{Results}
 
 \subsection{Flood Frequency Analysis}
-Table~\ref{tab:ffa} reports return-period discharge from all three methods on the 1979--2025 discharge series (47 annual maxima). The saved daily series lacks 1 January in both 1979 and 2025; all other years are complete, and the potential effect on annual maxima was not assessed. Divergence between methods is reported throughout as a percentage of the mean of the two estimates. Gumbel and Log-Pearson III track closely for T=2--25 years (0.2--0.7\% apart, Gumbel modestly higher through T=10 before Log-Pearson III overtakes by T=25), diverge most at the T=1.01-year extreme (5.9\% apart, Log-Pearson III higher), and diverge progressively at longer return periods, reaching a 2.8\% spread at T=200 years (Log-Pearson III higher; Figure~\ref{fig:ffa}). A Kolmogorov--Smirnov test does not reject any of the three fits (Gumbel: D=0.092, p=0.78; Log-Pearson III: D=0.093, p=0.77; GEV: D=0.092, p=0.79), with RMSE against the empirical plotting-position discharge, with fitted quantiles linearly interpolated between tabulated return periods, of 863\,m$^3$/s (Gumbel), 774\,m$^3$/s (Log-Pearson III), and 807\,m$^3$/s (GEV) --- 10.1\%, 9.1\%, and 9.5\% of the mean annual maximum (8,527\,m$^3$/s), respectively. We report this as a still-informal check rather than a fully validated fit: each method's parameters were estimated from the same 47-point sample being tested, which is known to inflate the KS test's reported p-value relative to a fully-specified null. The Log-Pearson III skew coefficient ($C_s\approx0.42$, standard error on the order of $\sqrt{6/n}\approx0.36$ for $n=47$) is a positive estimate that, at a ratio of only ${\approx}1.2$ standard errors from zero, remains statistically indistinguishable from zero by conventional thresholds; we therefore do not treat the skew as confidently nonzero. The two methods nonetheless track closely across most of the return-period range, diverging only at the extremes.
+Table 1 reports three fits to 47 annual maxima of daily discharge. The saved series lacks 1 January in 1979 and 2025; effects on those annual maxima were not assessed. Gumbel and Log-Pearson III differ by 0.2--0.7\% at T=2--25 years, 5.9\% at T=1.01, and 2.8\% at T=200; differences are relative to their mean (Figure 1). Descriptive Kolmogorov--Smirnov statistics are D=0.092, p=0.78 for Gumbel; D=0.093, p=0.77 for Log-Pearson III; and D=0.092, p=0.79 for GEV. The corresponding RMSEs against Weibull plotting-position discharges are 863, 774 and 807\,m$^3$/s, using linear interpolation between tabulated return periods. These are 10.1\%, 9.1\% and 9.5\% of the mean annual maximum (8,527\,m$^3$/s). The usual KS p-values are informal because parameters were estimated from the same sample. Log-Pearson III skew is $C_s\approx0.42$, with approximate standard error $\sqrt{6/47}\approx0.36$; we do not treat it as confidently nonzero.
 
-\begin{table}[h]
-\centering
+
+
+
+
+The 100- and 200-year estimates extrapolate approximately 2.1 and 4.3 times beyond the 47-year record. The GEV shape estimate is $\xi\approx0.02$ (hydrological convention; scipy uses $c=-\xi$), and its quantiles are within 0.3\% of Gumbel's at T=100 and 200 years. No confidence interval or formal shape test is reported. On this series scipy's default maximum-likelihood start produces a degenerate fit; initializing with L-moment estimates avoids that result. Agreement among fits does not validate their common GloFAS input. Moreover, daily discharge describes conventional flood frequency rather than the sub-daily peaks needed for flash-flood analysis.
+
+\paragraph{Context from published discharge figures.} In the absence of an observed daily discharge series, Table 2 places selected model values beside published Koshi figures. The Griffith information sheet, citing DHM, reports 9,610\,m$^3$/s at Chatara on 11 August 1987 as the maximum for 1985--2010 and 4,270\,m$^3$/s at the time of the 2008 breach \citep{griffithkoshi}. The model series reaches 16,951\,m$^3$/s on 13 August 1987 and 5,447\,m$^3$/s on 18 August 2008. These are 76\% and 28\% higher arithmetically, but the 1987 dates differ and the temporal averaging of the published figures has not been established. They should not be interpreted as quantified model errors.
+
+For September 2024, the Government of India reports 6.61 lakh cusecs ($\approx$18,700\,m$^3$/s) at the Koshi Barrage on 29 September \citep{india2025kosi}; the Chatara-point model series peaks at 9,969\,m$^3$/s on 28 September. This contrast spans different locations, dates and potentially different averaging intervals. It cannot on its own establish the magnitude of model bias. A matched observed daily record, station-to-grid mapping and consistent time conventions are needed for quantitative evaluation.
+
+
+
+\paragraph{Checking against gauge-stage records.} The processed BIPAD archive contains two dates on which both stations' daily maximum stages exceeded their recorded danger levels. On 28 September 2024, Hampachuwar reached 14.503\,m (danger level 11.8\,m) and Chatara reached 11.834\,m (danger level 7.0\,m); a DHM event report also lists rounded values of 14.5\,m and 11.83\,m for the same flood (the records may share a source) \citep{dhm2024event}. The Chatara-point GloFAS series was 9,968.8\,m$^3$/s, the second-highest daily value in 2024. On 5 October 2025 the corresponding stages were 14.263\,m and 7.730\,m and model discharge was 7,448.5\,m$^3$/s, again second-highest in that year's available daily series. The event script evaluates these two explicitly selected dates. The archive contains suspicious isolated readings, including a Hampachuwar dry-season value in March 2024, but these have not been independently confirmed as sensor faults. One suspected Chatara artifact from December 2020 was excluded during preprocessing.
+
+The same-day association is a limited event-timing check, not a validation of flood magnitude or a demonstration of forecast skill. The Gumbel and Log-Pearson III fits imply return periods of approximately 4.4--4.5 years for the 2024 model value and 1.6 years for 2025. Gauge stage cannot be converted to observed discharge without a rating curve, and danger-level exceedance does not by itself determine a discharge return period. The stage records were aggregated by calendar date using the offsets in the retrieved timestamps; the model's daily time convention requires checking before interpreting agreement more precisely.
+
+
+
+
+
+\subsection{Rainfall--Discharge Consistency}
+
+Study-area mean monthly GPM IMERG rainfall was compared with monthly-mean GloFAS discharge over 297 consecutive months of overlap, January 2001--September 2025. Rainfall is an unweighted mean of available IMERG grid cells within the study rectangle (26.70--27.00$^\circ$N, 87.00--87.40$^\circ$E), not a mean over the upstream basin. Pearson correlation is 0.84 at zero lag, 0.85 with discharge shifted one month later (Spearman $\rho$=0.91), and 0.58 at two months. Both series show a recurring monsoon cycle. Shared seasonality and serial dependence may contribute to the correlations; seasonal anomalies were not analysed. The ordinary correlation p-values in the saved results assume independent pairs and are not evidence of an independent validation or a causal response time.
+
+
+
+\subsection{Flood Inundation Mapping}
+Gumbel discharge and the empirical depth relation produce depths of 4.98\,m at T=10 and 5.60\,m at T=200. Applying each outlet-derived depth uniformly throughout the stream network neglects local drainage area and may over-map upstream reaches. The resulting hill-to-floodplain pattern (Figure 4) is a consequence of terrain and the HAND method, not independent validation. At T=100, 337,588 cells are classified as inundated. Assuming 30 m by 30 m cells gives the original nominal estimate of 304\,km$^2$. If the cells are exactly one arc second in both directions on WGS84 at 26.70--27.00$^\circ$N, their areas are approximately 849--851\,m$^2$ and the same count covers roughly 286--287\,km$^2$. The original raster and transform are unavailable, so neither the precise area nor raster alignment can be confirmed. The DEM may also represent the river water surface rather than its bed; applying the full depth introduces additional uncertainty. Figure 4 instead displays a separate rerun using the AWS 2021 DEM and crop: 337,272 cells, covering approximately 286.78\,km$^2$ using ellipsoidal cell areas. Its input raster is not verified as identical to that of the original run.
+
+
+
+\subsection{DEM Sensitivity: FABDEM vs.\ Copernicus}
+
+To test whether Copernicus GLO-30's known forest/building height bias is materially affecting the flood-mapping result, the identical HAND pipeline was re-run against FABDEM (Forest And Buildings removed DEM, University of Bristol) \citep{hawker2022fabdem}, a machine-learning bias correction of the same underlying Copernicus DEM. FABDEM consistently yields a \textbf{larger} inundated extent at every return period (Table 4, Figure 5), but the direction and extent depend on changes to both terrain and the derived drainage network; no independent inundation reference was used.
+
+
+
+
+
+Under the common nominal cell-area assumption, FABDEM produces 2.6--3.1\% more mapped area for these three scenarios. This is a two-DEM sensitivity comparison, not an assessment of map accuracy or a complete uncertainty analysis. The percentages also assume that the two rasters have equal nominal cell areas; their actual transforms and alignment have not been checked. It does not establish that one DEM is superior or that DEM uncertainty is smaller than discharge or hydraulic-geometry uncertainty.
+
+\section{Discussion}
+
+\subsection{What this shows}
+
+FLOW demonstrates an offline path from open reanalysis discharge through flood-frequency statistics to illustrative HAND maps, with a separate monthly rainfall comparison. Similar flood-frequency and hydraulic-mapping methods have been applied in Nepal \citep{sharma2025westrapti}; that work does not validate the discharge inputs or maps presented here. The comparisons with published figures highlight the need for carefully matched observations, rather than providing a quantitative estimate of model bias.
+
+Key limitations are modelled rather than observed discharge, uncertain grid-cell selection, monthly rainfall over a small rectangle, daily rather than sub-daily flow, uncalibrated uniform depth, and an untuned stream threshold. Fitted-sample KS p-values are descriptive, and two stage events provide timing context rather than discharge validation. UNOSAT's preliminary 27 September 2024 satellite extent \citep{unosat2024koshi} is event-specific, not a direct validation of the hypothetical return-period maps; radar may miss water in urban or vegetated terrain, and the product was not field validated.
+
+As an exploratory alignment, we excluded water and unobserved cells using the June 2024 JRC monthly Landsat classification \citep{jrcgsw2024}, a proxy rather than UNOSAT's 11 June Sentinel-1 reference. We compared UNOSAT new-water polygons with HAND inundation above the modeled 11 June daily-flow baseline. Of the 1,158.3\,km$^2$ common footprint, 590.9\,km$^2$ was observed dry, 1.0\,km$^2$ water and 566.4\,km$^2$ unobserved. Only 0.19\,km$^2$ of UNOSAT's 6.09\,km$^2$ mapped new water fell in the retained dry subset. Using 26 and 27 September daily discharge as timing scenarios, modeled incremental water was 5.24 and 13.59\,km$^2$, with overlaps of 0.010 and 0.020\,km$^2$. These selective overlaps are not accuracy scores: the proxy differs from UNOSAT's reference, and daily averages do not represent the 00:11 UTC overpass. This experiment used the regenerated 2021 AWS DEM, not the unavailable original. Matched reference water and sub-daily event conditions remain necessary for quantitative validation.
+
+\subsection{Transferability}
+
+The data sources and open-source approach may be adapted to other mountain basins where products and computing resources are available. Transfer requires checking data coverage and licences, locating the appropriate model river cell, determining a suitable terrain and stream network, and validating discharge and inundation against local observations. The numeric results and uncalibrated parameters in this case study should not be transferred without such work.
+
+\section{Conclusion and Future Work}
+
+FLOW demonstrates a reproducible, open-data approach to exploratory flood-frequency analysis and mapping for the Koshi study reach. The reported discharges and map extents are illustrative and are not validated design values or operational warning products. Future work should incorporate observed DHM discharge or rating curves if access becomes possible, test point selection and seasonal rainfall anomalies, validate inundation extents, and assess spatially varying hydraulic conditions. Sub-daily observations and a separately evaluated forecasting and communication system would be required to support flash-flood early warning.
+
+\section*{Data and Code Availability}
+The analysis code and derived results are publicly available; an identifying repository link is withheld from this anonymous review copy and will be supplied to the editors. Raw source data and intermediate rasters require separate acquisition. Dataset licences differ from the code licence; FABDEM is non-commercial.
+
+\section*{Use of Generative Artificial Intelligence}
+
+Generative AI tools, including Claude and OpenAI Codex, were used during development and revision to assist with code, literature searches, analysis checks and manuscript editing. The authors are responsible for reviewing and verifying all methods, citations, results and text, and for confirming the scope of use and tool versions in the final submission.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+
+\clearpage
+\section*{Figure captions and alternative text}
+\noindent Figure 1. Flood-frequency curves for Gumbel, Log-Pearson III and GEV. Discharges are illustrative model-derived values, not validated design floods.\par
+\noindent Alternative text: Three lines on a logarithmic return-period axis. All three methods rise from about 4,600--4,900 m$^3$/s at 1.01 years to about 17,300--17,800 m$^3$/s at 200 years; GEV is close to Gumbel.\par\medskip
+\noindent Figure 2. Chatara-point GloFAS discharge and Hampachuwar BIPAD daily-maximum stage. Dashed vertical lines mark September 2024 and October 2025 events.\par
+\noindent Alternative text: Two aligned time-series panels: daily Chatara-point modeled discharge above, Hampachuwar stage below. A dotted line marks 11.8 m danger level. Both event dates coincide with high values; isolated stage spikes may be artefacts.\par\medskip
+\noindent Figure 3. Study-area mean IMERG monthly rainfall and Chatara-point GloFAS monthly-mean discharge, January 2001--September 2025.\par
+\noindent Alternative text: Monthly rainfall bars and discharge line show a recurring annual monsoon cycle; this is not a whole-basin rainfall average or independent validation.\par\medskip
+\noindent Figure 4. Illustrative T=100-year HAND inundation from a separate rerun using the AWS 2021 Copernicus GLO-30 DEM (Q=16,009 m$^3$/s; uniform depth=5.48 m). Black indicates modeled inundation, including permanent water. The rerun is not verified as identical to the original map and is not a validated hazard map.\par
+\noindent Alternative text: Grayscale relief map with black modeled inundation along channels and across the southern floodplain. Coordinates span 87.0--87.4$^\circ$ E and 26.7--27.0$^\circ$ N; the rerun contains 337,272 inundated cells.\par\medskip
+\noindent Figure 5. Nominal inundated area by return period for the Copernicus and FABDEM runs. Values assume 30 m by 30 m cells; geographic cell areas and raster alignment remain unverified.\par
+\noindent Alternative text: Paired hatched and gray bars at 10, 100 and 200 years: Copernicus 291.8, 303.8 and 306.8 km$^2$, FABDEM 300.9, 312.0 and 314.8 km$^2$, respectively.\par\medskip
+\section*{Table captions}
+\noindent Table 1. Flood-frequency estimates for 1979--2025, m$^3$/s. These model-derived values are illustrative, not validated design floods.\par\medskip
+\noindent Table 2. Selected published Koshi discharge figures and the Chatara-point GloFAS daily series. Dates and locations differ for some comparisons; values are contextual, not error estimates.\par\medskip
+\noindent Table 3. BIPAD daily maximum stage and same-date GloFAS discharge and fitted return periods. The same Chatara-point discharge is repeated for both stations.\par\medskip
+\noindent Table 4. Nominal inundated area for Copernicus and FABDEM using an assumed 30 m by 30 m cell; raster transforms and alignment remain unverified.\par\medskip
+\section*{Tables}
+\subsection*{Table 1}
+\begin{center}
+\small
 \begin{tabular}{@{}lrrr@{}}
 \toprule
 Return period (yr) & Gumbel (m$^3$/s) & Log-Pearson III (m$^3$/s) & GEV (m$^3$/s) \\
@@ -117,25 +207,9 @@ Return period (yr) & Gumbel (m$^3$/s) & Log-Pearson III (m$^3$/s) & GEV (m$^3$/s
 200  & 17,303 & 17,800 & 17,317 \\
 \bottomrule
 \end{tabular}
-\caption{Flood-frequency results, Sun Koshi/Saptakoshi, 1979--2025 --- illustrative of the workflow's output, not validated design-flood values (Section~5.1).}
-\label{tab:ffa}
-\end{table}
-
-\begin{figure}[h]
-\centering
-\includegraphics[width=0.85\linewidth]{figures/ffa_comparison_plot.png}
-\caption{Flood-frequency curves (log return-period axis) for Gumbel, Log-Pearson III, and GEV, corresponding to Table~\ref{tab:ffa} --- illustrative of the workflow's output, not validated design-flood values (Section~5.1).}
-\label{fig:ffa}
-\end{figure}
-
-Two further caveats bear on how these numbers should be read. First, on extrapolation: the 47-year record means T=100 and T=200-year estimates extrapolate about 2.1$\times$ and 4.3$\times$ beyond the record length, respectively. Such estimates should be read with the caution standard for any flood-frequency extrapolation. The GEV fit, whose shape parameter is free, converges on a shape of $\xi\approx0.02$ (hydrological sign convention; scipy reports $c=-\xi$), close to the Gumbel case $\xi=0$, and its quantiles fall within 0.3\% of Gumbel's at T=100 and 200 years. No confidence interval or formal test of the shape parameter is reported, so this point estimate cannot establish whether the tail differs from Gumbel. A methodological note for reproducibility: scipy's default maximum-likelihood start fails on this series, stalling at a spurious shape of about $-6.6$ with T=100-year quantiles of order $10^{12}$\,m$^3$/s; starting the optimizer from L-moment estimates, as is standard in hydrological practice, avoids this. Close agreement among the three methods describes the fitting procedure, not the accuracy of the discharge values themselves: all three are fitted to the same GloFAS-derived series and inherit whatever bias it carries (see the check against published records below). Second, and separately from record length: this analysis is built on \emph{daily} discharge, while Section~1 describes flash floods as rapid events that may develop on sub-daily timescales. Table~\ref{tab:ffa}'s return-period discharges are therefore best read as conventional flood-frequency statistics, used here as inputs for the illustrative inundation mapping in Section~5.3, not as validated hazard-zoning estimates, rather than as estimates of flash-flood peak discharge specifically, which would require sub-daily observations this study does not have.
-
-\paragraph{Context from published discharge figures.} In the absence of an observed daily discharge series, Table~\ref{tab:validation} places selected model values beside published Koshi figures. The Griffith information sheet, citing DHM, reports 9,610\,m$^3$/s at Chatara on 11 August 1987 as the maximum for 1985--2010 and 4,270\,m$^3$/s at the time of the 2008 breach \citep{griffithkoshi}. The model series reaches 16,951\,m$^3$/s on 13 August 1987 and 5,447\,m$^3$/s on 18 August 2008. These are 76\% and 28\% higher arithmetically, but the 1987 dates differ and the temporal averaging of the published figures has not been established. They should not be interpreted as quantified model errors.
-
-For September 2024, the Government of India reports 6.61 lakh cusecs ($\approx$18,700\,m$^3$/s) at the Koshi Barrage on 29 September \citep{india2025kosi}; the Chatara-point model series peaks at 9,969\,m$^3$/s on 28 September. This contrast spans different locations, dates and potentially different averaging intervals. It cannot on its own establish the magnitude of model bias. A matched observed daily record, station-to-grid mapping and consistent time conventions are needed for quantitative evaluation.
-
-\begin{table}[h]
-\centering
+\end{center}
+\subsection*{Table 2}
+\begin{center}
 \small
 \begin{tabular}{@{}lrr@{}}
 \toprule
@@ -146,65 +220,24 @@ Chatara, breach day 2008 & 4,270 & 5,447 \\
 2024: barrage / Chatara & $\approx$18,700 & 9,969 \\
 \bottomrule
 \end{tabular}
-\caption{Selected published figures and GloFAS values near Chatara \citep{griffithkoshi,india2025kosi}. Dates differ for 1987 and 2024, and the 2024 locations differ. Published and model time averaging has not been established as comparable; the values are contextual, not error estimates.}
-\label{tab:validation}
-\end{table}
-
-\paragraph{Checking against gauge-stage records.} The processed BIPAD archive contains two dates on which both stations' daily maximum stages exceeded their recorded danger levels. On 28 September 2024, Hampachuwar reached 14.503\,m (danger level 11.8\,m) and Chatara reached 11.834\,m (danger level 7.0\,m); a DHM event report also lists rounded values of 14.5\,m and 11.83\,m for the same flood (the records may share a source) \citep{dhm2024event}. The Chatara-point GloFAS series was 9,968.8\,m$^3$/s, the second-highest daily value in 2024. On 5 October 2025 the corresponding stages were 14.263\,m and 7.730\,m and model discharge was 7,448.5\,m$^3$/s, again second-highest in that year's available daily series. The event script evaluates these two explicitly selected dates. The archive contains suspicious isolated readings, including a Hampachuwar dry-season value in March 2024, but these have not been independently confirmed as sensor faults. One suspected Chatara artifact from December 2020 was excluded during preprocessing.
-
-The same-day association is a limited event-timing check, not a validation of flood magnitude or a demonstration of forecast skill. The Gumbel and Log-Pearson III fits imply return periods of approximately 4.4--4.5 years for the 2024 model value and 1.6 years for 2025. Gauge stage cannot be converted to observed discharge without a rating curve, and danger-level exceedance does not by itself determine a discharge return period. The stage records were aggregated by calendar date using the offsets in the retrieved timestamps; the model's daily time convention requires checking before interpreting agreement more precisely.
-
-\begin{table}[h]
-\centering
+\end{center}
+\subsection*{Table 3}
+\begin{center}
 \small
 \begin{tabular}{@{}llrlrr@{}}
 \toprule
 Date & Station & Stage (m) & Threshold & GloFAS (m$^3$/s) & Return period \\
 \midrule
 2024-09-28 & Hampachuwar (681) & 14.503 & danger 11.8\,m & 9,968.8 & 4.39 / 4.54\,yr \\
-2024-09-28 & Chatara (695) & 11.834 & danger 7.0\,m (+69\%) & 9,968.8 & 4.39 / 4.54\,yr \\
+2024-09-28 & Chatara (695) & 11.834 & danger 7.0\,m & 9,968.8 & 4.39 / 4.54\,yr \\
 2025-10-05 & Hampachuwar (681) & 14.263 & danger 11.8\,m & 7,448.5 & 1.58 / 1.59\,yr \\
 2025-10-05 & Chatara (695) & 7.730 & danger 7.0\,m & 7,448.5 & 1.58 / 1.59\,yr \\
 \bottomrule
 \end{tabular}
-\caption{BIPAD daily maximum stages and same-date GloFAS discharge. The same Chatara-point discharge and its fitted return periods (Gumbel / Log-Pearson III) are repeated for both stations; they are not separate model estimates at Hampachuwar.}
-\label{tab:bipad}
-\end{table}
-
-\begin{figure}[h]
-\centering
-\includegraphics[width=\linewidth]{figures/bipad_glofas_comparison_plot.png}
-\caption{GloFAS discharge (Chatara point) vs.\ BIPAD-recorded daily-maximum stage at Hampachuwar only, 2020--2026, with the two flagged extreme-stage event dates marked. Isolated spikes, such as those in early 2024, are unfiltered suspicious single-gauge readings (see text).}
-\label{fig:bipad}
-\end{figure}
-
-\subsection{Rainfall--Discharge Consistency}
-
-Study-area mean monthly GPM IMERG rainfall was compared with monthly-mean GloFAS discharge over 297 consecutive months of overlap, January 2001--September 2025. Rainfall is an unweighted mean of available IMERG grid cells within the study rectangle (26.70--27.00$^\circ$N, 87.00--87.40$^\circ$E), not a mean over the upstream basin. Pearson correlation is 0.84 at zero lag, 0.85 with discharge shifted one month later (Spearman $\rho$=0.91), and 0.58 at two months. Both series show a recurring monsoon cycle. Shared seasonality and serial dependence may contribute to the correlations; seasonal anomalies were not analysed. The ordinary correlation p-values in the saved results assume independent pairs and are not evidence of an independent validation or a causal response time.
-
-\begin{figure}[h]
-\centering
-\includegraphics[width=\linewidth]{figures/rainfall_discharge_comparison_plot.png}
-\caption{Study-area mean monthly rainfall (IMERG) vs.\ monthly-mean discharge (GloFAS) over their 297 months of overlap, showing a recurring annual monsoon cycle. Rainfall is averaged over the study rectangle, not the upstream basin.}
-\label{fig:rainfall-discharge}
-\end{figure}
-
-\subsection{Flood Inundation Mapping}
-Using the Gumbel discharge estimates and the hydraulic-geometry depth relation (Section~4.2), inundation depth grows only modestly with return period (4.98\,m at T=10\,yr to 5.60\,m at T=200\,yr, since depth scales with discharge to the 0.3 power in this simplified relation). This single depth is applied uniformly across the whole study area rather than varying with local contributing drainage area, a real simplification, since the outlet gauge's drainage area (53,686\,km$^2$) is roughly three times the upstream gauge's (18,164\,km$^2$), and true local discharge (and hence depth) should scale with local drainage area along the network rather than take one outlet-derived value everywhere; this most likely over-maps extent and depth in upstream reaches relative to the outlet. The resulting maps (Figure~\ref{fig:hand}) show a pattern that is geographically plausible on its face, inundation confined to narrow channels through the hilly northern part of the study area, expanding into extensive, contiguous flooded area across the flat Terai floodplain to the south, where the Sun Koshi/Saptakoshi system exits the Himalayan foothills, but this narrow-in-the-hills/broad-in-the-plains texture is a near-automatic property of HAND itself and should not be read as independent confirmation that the depth values are correct. At T=100 years, 337,588 DEM cells are classified as inundated. The original analysis reports approximately 304\,km$^2$ by assuming each cell is 30 m by 30 m. As a conditional check, WGS84 cells of exactly one arc second in both directions at latitudes 26.70--27.00$^\circ$N have areas of approximately 849--851\,m$^2$; 337,588 such cells would cover roughly 286--287\,km$^2$. The original raster and its transform are unavailable, so the actual pixel spacing, valid-data footprint and row-by-row area cannot be verified and neither estimate is a validated area. The DEM may represent water-surface rather than bed elevation along the main river, introducing further uncertainty when the full estimated depth is applied.
-
-\begin{figure}[h]
-\centering
-\includegraphics[width=0.85\linewidth,trim=0 0 0 34,clip]{figures/inundation_map_T100.png}
-\caption{HAND-based inundation extent at T=100 yr (Q=16,009\,m$^3$/s, depth=5.48\,m) over the Copernicus GLO-30 DEM. White = classified inundated; note the confined channel flooding in the hilly north vs.\ extensive floodplain inundation in the Terai to the south.}
-\label{fig:hand}
-\end{figure}
-
-\subsection{DEM Sensitivity: FABDEM vs.\ Copernicus}
-
-To test whether Copernicus GLO-30's known forest/building height bias is materially affecting the flood-mapping result, the identical HAND pipeline was re-run against FABDEM (Forest And Buildings removed DEM, University of Bristol) \citep{hawker2022fabdem}, a machine-learning bias correction of the same underlying Copernicus DEM. FABDEM consistently yields a \textbf{larger} inundated extent at every return period (Table~\ref{tab:fabdem}, Figure~\ref{fig:fabdem}), but the direction and extent depend on changes to both terrain and the derived drainage network; no independent inundation reference was used.
-
-\begin{table}[h]
-\centering
+\end{center}
+\subsection*{Table 4}
+\begin{center}
+\small
 \begin{tabular}{@{}lrrr@{}}
 \toprule
 Return period (yr) & Copernicus (km$^2$) & FABDEM (km$^2$) & Change \\
@@ -214,43 +247,18 @@ Return period (yr) & Copernicus (km$^2$) & FABDEM (km$^2$) & Change \\
 200 & 306.8 & 314.8 & +2.6\% \\
 \bottomrule
 \end{tabular}
-\caption{Nominal inundated area using an assumed 30 m by 30 m cell, raw Copernicus DEM vs.\ FABDEM. Geographic cell areas and raster alignment require verification.}
-\label{tab:fabdem}
-\end{table}
-
-\begin{figure}[h]
-\centering
-\includegraphics[width=0.85\linewidth]{figures/fabdem_comparison_plot.png}
-\caption{HAND inundated area by return period, raw Copernicus DEM vs.\ FABDEM. FABDEM's canopy/building bias correction consistently increases the mapped flood extent.}
-\label{fig:fabdem}
-\end{figure}
-
-Under the common nominal cell-area assumption, FABDEM produces 2.6--3.1\% more mapped area for these three scenarios. This is a two-DEM sensitivity comparison, not an assessment of map accuracy or a complete uncertainty analysis. The percentages also assume that the two rasters have equal nominal cell areas; their actual transforms and alignment have not been checked. It does not establish that one DEM is superior or that DEM uncertainty is smaller than discharge or hydraulic-geometry uncertainty.
-
-\section{Discussion}
-
-\subsection{What this shows}
-
-FLOW demonstrates an offline path from open reanalysis discharge through flood-frequency statistics to illustrative HAND maps, with a separate monthly rainfall comparison. Similar flood-frequency and hydraulic-mapping methods have been applied in Nepal \citep{sharma2025westrapti}; that work does not validate the discharge inputs or maps presented here. The comparisons with published figures highlight the need for carefully matched observations, rather than providing a quantitative estimate of model bias.
-
-Important limitations include the use of reanalysis rather than observed discharge, a selected model grid cell, monthly rainfall over a small study rectangle, daily discharge that smooths short-lived peaks, an uncalibrated uniform mapping depth, an untuned stream threshold, and the absence of a fully matched flood-extent reference for validation. The goodness-of-fit p-values are descriptive because parameters were estimated on the same sample. The two stage events provide limited timing context only; suspected sensor anomalies and differences in daily time conventions remain unresolved. UNOSAT provides a preliminary satellite-detected water-extent product for Koshi and Madhesh provinces on 27 September 2024 \citep{unosat2024koshi}; its time, observed event and mapped footprint do not directly match the hypothetical return-period maps here. A quantitative overlap test would require the original model rasters, comparable spatial coverage, and a simulated extent for the satellite observation time. The UNOSAT product itself reports potential under-detection in urban and vegetated areas and no field validation. As an exploratory alignment, we used the JRC Global Surface Water June 2024 monthly Landsat classification \citep{jrcgsw2024} as a proxy for baseline water, excluded both proxy-water and unobserved pixels, and compared UNOSAT new-water polygons with HAND inundation added above the modelled 11 June daily-flow baseline. Of the 1,158.3\,km$^2$ common footprint, the proxy classifies 590.9\,km$^2$ as observed dry, 1.0\,km$^2$ as water and leaves 566.4\,km$^2$ unobserved. Only 0.19\,km$^2$ of the 6.09\,km$^2$ of UNOSAT new water lies in the retained dry subset. Using 26 and 27 September daily discharge as timing-sensitivity scenarios, modelled incremental water in that subset is 5.24 and 13.59\,km$^2$, respectively, with overlaps of 0.010 and 0.020\,km$^2$. These highly selective overlaps are descriptive, not map-accuracy scores: the monthly Landsat mask is not UNOSAT's 11 June Sentinel-1 reference, UNOSAT may miss water, and daily average flows cannot represent the 00:11 UTC overpass. This test uses the regenerated 2021 AWS DEM rather than the unavailable original DEM. Matched reference water and sub-daily event conditions remain necessary before quantitative validation.
-
-\subsection{Transferability}
-
-The data sources and open-source approach may be adapted to other mountain basins where products and computing resources are available. Transfer requires checking data coverage and licences, locating the appropriate model river cell, determining a suitable terrain and stream network, and validating discharge and inundation against local observations. The numeric results and uncalibrated parameters in this case study should not be transferred without such work.
-
-\section{Conclusion and Future Work}
-
-FLOW demonstrates a reproducible, open-data approach to exploratory flood-frequency analysis and mapping for the Koshi study reach. The reported discharges and map extents are illustrative and are not validated design values or operational warning products. Future work should incorporate observed DHM discharge or rating curves if access becomes possible, test point selection and seasonal rainfall anomalies, validate inundation extents, and assess spatially varying hydraulic conditions. Sub-daily observations and a separately evaluated forecasting and communication system would be required to support flash-flood early warning.
-
-\section*{Data and Code Availability}
-
-The analysis scripts and derived results are maintained at \url{https://github.com/dulalsaurab/Flash-Flood-Early-Warning-Systme-FFEWS}, with code in the \texttt{analysis/} directory under its MIT licence. The saved discharge and stage series, summary tables and figures support inspection of the reported results; published external figures must be checked against their cited sources. Raw downloads and intermediate inundation rasters are not included in the repository and are required to reproduce the full mapping and rainfall processing. Access to some products requires registration, and data licences differ from the code licence; FABDEM is distributed under a non-commercial licence. The manuscript and corresponding code and outputs should be published together at a fixed repository revision.
-
-\section*{Acknowledgments}
-
-FLOW builds on the original FFEWS undergraduate project by Pramithas Dhakal, Suraj Pandey, Suraj Subedi and Saurab Dulal at the Department of Electronics and Computer Engineering, Institute of Engineering, Tribhuvan University, Nepal \citep{dhakal2014ffews}. We acknowledge their foundational work and the project supervision of Dr.\ Sanjeeb Prasad Panday and co-supervision of Deo Raj Gurung (ICIMOD). We acknowledge Nepal's Department of Hydrology and Meteorology (DHM) and the BIPAD portal for making gauge-stage records available. This study used NASA's GPM IMERG rainfall product, the Copernicus GLO-30 DEM distributed via OpenTopography, the Copernicus Emergency Management Service's GloFAS discharge reanalysis, the University of Bristol's FABDEM \citep{hawker2022fabdem}, and the open-source \texttt{pysheds} library; we gratefully acknowledge these data and software providers.
-\bibliographystyle{plainnat}
-\bibliography{references}
+\end{center}
+\clearpage
+\section*{Figures}
+\subsection*{Figure 1}
+\begin{center}\includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{submission/figures/Figure_1.pdf}\end{center}
+\subsection*{Figure 2}
+\begin{center}\includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{submission/figures/Figure_2.pdf}\end{center}
+\subsection*{Figure 3}
+\begin{center}\includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{submission/figures/Figure_3.pdf}\end{center}
+\subsection*{Figure 4}
+\begin{center}\includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{submission/figures/Figure_4.pdf}\end{center}
+\subsection*{Figure 5}
+\begin{center}\includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{submission/figures/Figure_5.pdf}\end{center}
 
 \end{document}
